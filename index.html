@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>MargemAI · Precificação Instantânea</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body.bg-default { background: linear-gradient(135deg, #fef9e8 0%, #fff5e6 100%); background-attachment: fixed; }
+        body.bg-removed { background: #ffffff; }
+        .card-modern { transition: transform 0.2s, box-shadow 0.2s; }
+        .card-modern:hover { transform: translateY(-3px); box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.12); }
+        .btn-gradient { background: linear-gradient(95deg, #f97316 0%, #ea580c 100%); }
+        .btn-gradient:hover { background: linear-gradient(95deg, #ea580c 0%, #c2410c 100%); }
+        input:focus, select:focus { outline: none; ring: 2px solid #f97316; border-color: #f97316; }
+        .table-ingredients input { background-color: #fefaf5; }
+    </style>
+</head>
+<body class="bg-default">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-8 pb-3 border-b border-orange-200/70">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-orange-500 to-amber-600 rounded-2xl p-2.5 shadow-md">
+                    <i class="fas fa-chart-line text-white text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight text-gray-800">Margem<span class="text-orange-600">AI</span></h1>
+                    <p class="text-gray-500 text-sm">Assistente financeiro que extrai preços de recibos e calcula custo real de receitas — rápido e preciso.</p>
+                </div>
+            </div>
+            <button id="toggleBackgroundBtn" class="bg-white/70 backdrop-blur-sm border border-orange-200 rounded-full px-5 py-2 text-sm font-medium text-orange-700 shadow-sm hover:bg-orange-50 transition flex items-center gap-2">
+                <i class="fas fa-palette"></i> <span id="bgToggleText">🌿 Remover Fundo</span>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- COLUNA ESQUERDA: INGREDIENTES -->
+            <div class="space-y-6">
+                <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden card-modern">
+                    <div class="bg-gradient-to-r from-amber-50 to-orange-50 px-6 py-4 border-b border-amber-100">
+                        <h2 class="text-xl font-semibold text-gray-800"><i class="fas fa-receipt text-orange-500 mr-2"></i> 1. Ingredientes & Preços</h2>
+                        <p class="text-xs text-gray-500">Simule a extração por IA ou edite manualmente. Os preços se atualizam em tempo real.</p>
+                    </div>
+                    <div class="p-6 space-y-5">
+                        <div class="bg-amber-50/40 rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4 border border-amber-200">
+                            <div class="flex-shrink-0 bg-white rounded-full p-3 shadow-sm"><i class="fas fa-camera text-2xl text-amber-600"></i></div>
+                            <div class="flex-1 text-center sm:text-left">
+                                <p class="text-sm font-medium text-gray-700">Simular leitura de recibo (IA)</p>
+                                <div class="mt-3 flex flex-wrap gap-3 justify-center sm:justify-start">
+                                    <label class="cursor-pointer bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-1.5 rounded-lg text-sm font-medium transition">
+                                        <i class="fas fa-image mr-1"></i> Escolher foto
+                                        <input type="file" id="receiptImageInput" accept="image/*" class="hidden">
+                                    </label>
+                                    <button id="simulateAiBtn" class="btn-gradient text-white px-5 py-1.5 rounded-lg text-sm font-medium shadow-sm flex items-center gap-1">
+                                        <i class="fas fa-robot"></i> Extrair com IA
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="imagePreview" class="hidden w-16 h-16 rounded-lg overflow-hidden bg-gray-100 border shadow-sm"></div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="font-semibold text-gray-800"><i class="fas fa-carrot text-orange-500 mr-1"></i> Base de ingredientes</h3>
+                                <button id="addIngredientRowBtn" class="text-xs bg-white border border-amber-300 text-amber-700 px-3 py-1.5 rounded-full hover:bg-amber-50 transition shadow-sm">
+                                    <i class="fas fa-plus-circle mr-1"></i> Adicionar item
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+                                <table class="min-w-full text-sm table-ingredients">
+                                    <thead class="bg-gray-50 text-gray-700 border-b">
+                                        <tr><th class="px-4 py-3 text-left">Ingrediente</th><th class="px-4 py-3 text-left">Preço (R$)</th><th class="px-4 py-3 text-left">Unidade</th><th class="px-2 py-3 text-center"></th></tr>
+                                    </thead>
+                                    <tbody id="ingredientsTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl p-4 text-sm text-amber-800 border border-amber-200 shadow-sm">
+                    <i class="fas fa-microchip text-amber-600 mr-2"></i> <strong>IA em tempo real:</strong> Ao clicar em "Extrair com IA", os preços são atualizados automaticamente com base no recibo simulado.
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: RECEITAS E PRECIFICAÇÃO -->
+            <div class="space-y-6">
+                <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden card-modern">
+                    <div class="bg-gradient-to-r from-emerald-50 to-teal-50 px-6 py-4 border-b border-emerald-100">
+                        <h2 class="text-xl font-semibold text-gray-800"><i class="fas fa-utensils text-emerald-600 mr-2"></i> 2. Minhas Receitas</h2>
+                        <p class="text-xs text-gray-500">Calcule o custo exato com os preços atuais e defina a margem de lucro</p>
+                    </div>
+                    <div class="p-6 space-y-6">
+                        <div>
+                            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                                <label class="text-sm font-semibold text-gray-700">📋 Receita:</label>
+                                <div class="flex gap-2">
+                                    <select id="recipeSelect" class="border border-gray-300 rounded-lg px-3 py-2 bg-white text-sm w-52 focus:ring-2 focus:ring-emerald-400 shadow-sm">
+                                        <option value="">-- Selecione ou crie --</option>
+                                    </select>
+                                    <button id="newRecipeBtn" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-lg text-sm hover:bg-emerald-100 transition shadow-sm">
+                                        <i class="fas fa-plus-circle"></i> Nova
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="recipeDetailCard" class="bg-gray-50 rounded-xl p-4 border border-gray-200 mt-2 hidden shadow-inner">
+                                <div class="flex justify-between items-start">
+                                    <div><h3 id="recipeNameDisplay" class="font-bold text-gray-800 text-lg"></h3><p class="text-xs text-gray-500">Clique nos campos para ajustar</p></div>
+                                    <button id="deleteRecipeBtn" class="text-red-400 hover:text-red-600 transition"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                                <div class="mt-3 overflow-x-auto">
+                                    <table class="w-full text-sm" id="recipeIngredientsTable">
+                                        <thead class="text-gray-500 border-b"><tr><th class="text-left py-1">Ingrediente</th><th class="text-left">Quantidade</th><th class="text-left">Unidade</th><th class="text-right">Custo (R$)</th><th></th></tr></thead>
+                                        <tbody id="recipeIngredientsBody"></tbody>
+                                    </table>
+                                </div>
+                                <button id="addRecipeIngredientBtn" class="mt-3 text-xs text-emerald-600 border border-emerald-300 rounded-full px-3 py-1.5 hover:bg-emerald-50 transition flex items-center gap-1">
+                                    <i class="fas fa-plus-circle"></i> Adicionar ingrediente à receita
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-gray-200 p-5 space-y-4 shadow-md">
+                            <div class="flex justify-between items-center flex-wrap">
+                                <h3 class="font-semibold text-gray-800"><i class="fas fa-calculator text-emerald-600"></i> Custo total da receita</h3>
+                                <span id="totalCostDisplay" class="text-2xl font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">R$ 0,00</span>
+                            </div>
+                            <div class="border-t pt-3">
+                                <label class="block text-sm font-medium text-gray-600 mb-2">Margem de lucro desejada (%)</label>
+                                <div class="flex items-center gap-4">
+                                    <input type="range" id="profitMarginSlider" min="0" max="120" value="35" step="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+                                    <span id="marginPercentValue" class="bg-emerald-100 px-3 py-1 rounded-full text-emerald-800 font-mono text-sm w-16 text-center font-bold">35%</span>
+                                </div>
+                                <div class="mt-5 bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl p-4 border border-amber-200">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-gray-700 font-medium">💰 Preço de venda sugerido:</span>
+                                        <span id="suggestedPrice" class="font-black text-orange-600 text-2xl">R$ 0,00</span>
+                                    </div>
+                                    <div class="flex justify-between text-sm text-gray-500 mt-1">
+                                        <span>📈 Lucro bruto estimado:</span>
+                                        <span id="estimatedProfit" class="font-semibold text-emerald-700">R$ 0,00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <footer class="text-center text-gray-400 text-xs mt-12 pt-6 border-t border-gray-200 flex justify-between items-center">
+            <span>MargemAI · Precificação inteligente com IA</span>
+            <span><i class="fas fa-bolt text-amber-400"></i> Resposta instantânea</span>
+        </footer>
+    </div>
+
+    <!-- MODAIS -->
+    <div id="recipeModal" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full mx-4 p-6 shadow-2xl">
+            <h3 class="text-xl font-bold mb-3 flex gap-2"><i class="fas fa-book-open text-emerald-600"></i> Criar nova receita</h3>
+            <input type="text" id="newRecipeNameInput" placeholder="Ex: Bolo de Cenoura" class="w-full border rounded-lg p-2 mb-4 focus:ring-2 focus:ring-emerald-400">
+            <div class="flex justify-end gap-3">
+                <button id="cancelModalBtn" class="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
+                <button id="confirmNewRecipeBtn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Criar</button>
+            </div>
+        </div>
+    </div>
+    <div id="recipeIngredientModal" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full mx-4 p-6 shadow-2xl">
+            <h4 class="font-bold text-lg mb-3 flex gap-2"><i class="fas fa-carrot text-emerald-600"></i> Adicionar ingrediente</h4>
+            <select id="modalIngredientSelect" class="w-full border rounded-lg p-2 mb-3 focus:ring-2 focus:ring-emerald-400"></select>
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div><label class="text-xs text-gray-500">Quantidade</label><input type="number" id="modalQuantity" step="any" value="1" class="border rounded-lg p-2 w-full"></div>
+                <div><label class="text-xs text-gray-500">Unidade</label><input type="text" id="modalUnit" placeholder="kg, un, ml" class="border rounded-lg p-2 w-full"></div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="cancelIngredientModal" class="px-3 py-1.5 border rounded-lg hover:bg-gray-50">Cancelar</button>
+                <button id="saveIngredientModalBtn" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700">Adicionar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---------- DADOS ----------
+        let ingredients = [];
+        let recipes = [];
+        let selectedRecipeId = null;
+        let nextIngredientId = 3;
+        let nextRecipeId = 2;
+
+        const defaultIngredients = [
+            { id: 1, name: "Farinha de Trigo", price: 4.29, unit: "kg" },
+            { id: 2, name: "Açúcar Cristal", price: 3.79, unit: "kg" },
+            { id: 3, name: "Ovos", price: 12.90, unit: "dúzia" },
+            { id: 4, name: "Leite Integral", price: 5.49, unit: "litro" },
+            { id: 5, name: "Manteiga", price: 14.90, unit: "kg" },
+            { id: 6, name: "Fermento Biológico", price: 2.49, unit: "pacote" },
+            { id: 7, name: "Chocolate em Pó", price: 8.90, unit: "kg" }
+        ];
+        const defaultRecipes = [
+            { id: 1, name: "Pão Caseiro", ingredients: [{ name: "Farinha de Trigo", quantity: 0.5, unit: "kg" }, { name: "Ovos", quantity: 2, unit: "un" }, { name: "Manteiga", quantity: 0.08, unit: "kg" }, { name: "Fermento Biológico", quantity: 0.02, unit: "pacote" }, { name: "Açúcar Cristal", quantity: 0.05, unit: "kg" }] },
+            { id: 2, name: "Bolo Simples", ingredients: [{ name: "Farinha de Trigo", quantity: 0.3, unit: "kg" }, { name: "Açúcar Cristal", quantity: 0.25, unit: "kg" }, { name: "Ovos", quantity: 3, unit: "un" }, { name: "Leite Integral", quantity: 0.2, unit: "litro" }, { name: "Manteiga", quantity: 0.1, unit: "kg" }] }
+        ];
+
+        function initData() {
+            ingredients = JSON.parse(JSON.stringify(defaultIngredients));
+            recipes = JSON.parse(JSON.stringify(defaultRecipes));
+            nextIngredientId = Math.max(...ingredients.map(i=>i.id), 7) + 1;
+            nextRecipeId = Math.max(...recipes.map(r=>r.id), 2) + 1;
+        }
+
+        // ========== RENDERIZAÇÃO RÁPIDA (DELEGAÇÃO DE EVENTOS) ==========
+        function renderIngredientsTable() {
+            const tbody = document.getElementById('ingredientsTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            ingredients.forEach(ing => {
+                const row = tbody.insertRow();
+                row.className = 'border-b hover:bg-amber-50/30';
+                let cellName = row.insertCell(0);
+                let nameInput = document.createElement('input');
+                nameInput.value = ing.name;
+                nameInput.className = 'border-none bg-transparent p-2 w-full focus:ring-1 focus:ring-amber-300 rounded';
+                nameInput.addEventListener('change', (e) => { ing.name = e.target.value; refreshIngredientSelectInModal(); updateRecipeCostsDisplay(); });
+                cellName.appendChild(nameInput);
+                let cellPrice = row.insertCell(1);
+                let priceInput = document.createElement('input');
+                priceInput.type = 'number'; priceInput.step = '0.01'; priceInput.value = ing.price;
+                priceInput.className = 'border border-gray-200 rounded p-1 w-24 text-right focus:ring-1 focus:ring-amber-300';
+                priceInput.addEventListener('change', (e) => { ing.price = parseFloat(e.target.value) || 0; updateRecipeCostsDisplay(); });
+                cellPrice.appendChild(priceInput);
+                let cellUnit = row.insertCell(2);
+                let unitInput = document.createElement('input');
+                unitInput.value = ing.unit;
+                unitInput.className = 'border-none bg-transparent p-1 w-20';
+                unitInput.addEventListener('change', (e) => { ing.unit = e.target.value; updateRecipeCostsDisplay(); });
+                cellUnit.appendChild(unitInput);
+                let cellAction = row.insertCell(3);
+                let delBtn = document.createElement('button');
+                delBtn.innerHTML = '<i class="fas fa-trash-alt text-gray-400 hover:text-red-500"></i>';
+                delBtn.className = 'text-sm p-1';
+                delBtn.onclick = () => { ingredients = ingredients.filter(i => i.id !== ing.id); renderIngredientsTable(); updateRecipeCostsDisplay(); refreshIngredientSelectInModal(); };
+                cellAction.appendChild(delBtn);
+            });
+            refreshIngredientSelectInModal();
+        }
+
+        function refreshIngredientSelectInModal() {
+            const select = document.getElementById('modalIngredientSelect');
+            if (!select) return;
+            select.innerHTML = '<option value="">Selecione um ingrediente</option>';
+            ingredients.forEach(ing => { let opt = document.createElement('option'); opt.value = ing.name; opt.textContent = `${ing.name} (${ing.unit})`; select.appendChild(opt); });
+        }
+
+        function renderRecipeSelect() {
+            const select = document.getElementById('recipeSelect');
+            if (!select) return;
+            select.innerHTML = '<option value="">-- Selecione uma receita --</option>';
+            recipes.forEach(recipe => {
+                let opt = document.createElement('option');
+                opt.value = recipe.id;
+                opt.textContent = recipe.name;
+                if (selectedRecipeId === recipe.id) opt.selected = true;
+                select.appendChild(opt);
+            });
+            if (selectedRecipeId && !recipes.find(r=>r.id === selectedRecipeId)) selectedRecipeId = null;
+            if (selectedRecipeId) renderRecipeDetail(selectedRecipeId);
+            else { document.getElementById('recipeDetailCard')?.classList.add('hidden'); updateRecipeCostsDisplay(); }
+        }
+
+        function calculateRecipeCost(recipe) {
+            let total = 0;
+            for (let item of recipe.ingredients) {
+                const ingDb = ingredients.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+                if (!ingDb) continue;
+                let qty = item.quantity;
+                if (ingDb.unit === 'dúzia' && item.unit === 'un') qty = item.quantity / 12;
+                else if (ingDb.unit === 'kg' && item.unit === 'g') qty = item.quantity / 1000;
+                else if (ingDb.unit === 'litro' && item.unit === 'ml') qty = item.quantity / 1000;
+                total += ingDb.price * qty;
+            }
+            return total;
+        }
+
+        function updateRecipeCostsDisplay() {
+            if (!selectedRecipeId) {
+                document.getElementById('totalCostDisplay').innerText = 'R$ 0,00';
+                document.getElementById('suggestedPrice').innerText = 'R$ 0,00';
+                document.getElementById('estimatedProfit').innerText = 'R$ 0,00';
+                return;
+            }
+            const recipe = recipes.find(r => r.id === selectedRecipeId);
+            if (!recipe) return;
+            const total = calculateRecipeCost(recipe);
+            const margin = parseFloat(document.getElementById('profitMarginSlider')?.value || 35);
+            const selling = total * (1 + margin/100);
+            document.getElementById('totalCostDisplay').innerText = `R$ ${total.toFixed(2)}`;
+            document.getElementById('suggestedPrice').innerText = `R$ ${selling.toFixed(2)}`;
+            document.getElementById('estimatedProfit').innerText = `R$ ${(selling - total).toFixed(2)}`;
+        }
+
+        // Renderiza a tabela de ingredientes da receita (somente quando necessário)
+        function renderRecipeDetail(recipeId) {
+            const recipe = recipes.find(r => r.id === recipeId);
+            if (!recipe) return;
+            document.getElementById('recipeDetailCard')?.classList.remove('hidden');
+            document.getElementById('recipeNameDisplay').innerText = recipe.name;
+            const tbody = document.getElementById('recipeIngredientsBody');
+            tbody.innerHTML = '';
+            recipe.ingredients.forEach((item, idx) => {
+                const ingDb = ingredients.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+                let cost = 0;
+                if (ingDb) {
+                    let qty = item.quantity;
+                    if (ingDb.unit === 'dúzia' && item.unit === 'un') qty = item.quantity / 12;
+                    cost = ingDb.price * qty;
+                }
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td class="py-1"><input type="text" value="${escapeHtml(item.name)}" class="w-28 text-xs border rounded p-1 recipe-ing-name" data-idx="${idx}"></td>
+                    <td><input type="number" step="any" value="${item.quantity}" class="w-16 border rounded p-1 text-xs recipe-ing-qty" data-idx="${idx}"></td>
+                    <td><input type="text" value="${item.unit}" class="w-16 border rounded p-1 text-xs recipe-ing-unit" data-idx="${idx}"></td>
+                    <td class="text-right text-xs font-mono">R$ ${cost.toFixed(2)}</td>
+                    <td><button class="text-red-400 remove-recipe-ing" data-idx="${idx}"><i class="fas fa-times-circle"></i></button></td>
+                `;
+            });
+            // eventos via delegação (mais rápido)
+            attachRecipeIngredientEvents(recipeId);
+            updateRecipeCostsDisplay();
+        }
+
+        function attachRecipeIngredientEvents(recipeId) {
+            const recipe = recipes.find(r => r.id === recipeId);
+            if (!recipe) return;
+            // usar eventos diretos para evitar lentidão
+            document.querySelectorAll('.recipe-ing-name').forEach(inp => {
+                inp.removeEventListener('change', window._nameHandler);
+                const handler = (e) => { let idx = parseInt(e.target.dataset.idx); recipe.ingredients[idx].name = e.target.value; renderRecipeDetail(recipeId); };
+                inp.addEventListener('change', handler);
+                window._nameHandler = handler;
+            });
+            document.querySelectorAll('.recipe-ing-qty').forEach(inp => {
+                inp.removeEventListener('change', window._qtyHandler);
+                const handler = (e) => { let idx = parseInt(e.target.dataset.idx); recipe.ingredients[idx].quantity = parseFloat(e.target.value) || 0; renderRecipeDetail(recipeId); };
+                inp.addEventListener('change', handler);
+                window._qtyHandler = handler;
+            });
+            document.querySelectorAll('.recipe-ing-unit').forEach(inp => {
+                inp.removeEventListener('change', window._unitHandler);
+                const handler = (e) => { let idx = parseInt(e.target.dataset.idx); recipe.ingredients[idx].unit = e.target.value; renderRecipeDetail(recipeId); };
+                inp.addEventListener('change', handler);
+                window._unitHandler = handler;
+            });
+            document.querySelectorAll('.remove-recipe-ing').forEach(btn => {
+                btn.removeEventListener('click', window._removeHandler);
+                const handler = (e) => { let idx = parseInt(btn.dataset.idx); recipe.ingredients.splice(idx,1); renderRecipeDetail(recipeId); };
+                btn.addEventListener('click', handler);
+                window._removeHandler = handler;
+            });
+        }
+
+        function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+        function simulateAIExtraction() {
+            const simulated = [
+                { name: "Farinha de Trigo", price: (4.19 + Math.random()*0.6).toFixed(2), unit: "kg" },
+                { name: "Açúcar Cristal", price: (3.49 + Math.random()*0.9).toFixed(2), unit: "kg" },
+                { name: "Ovos", price: (11.90 + Math.random()*1.8).toFixed(2), unit: "dúzia" },
+                { name: "Leite Integral", price: (5.09 + Math.random()*0.8).toFixed(2), unit: "litro" },
+                { name: "Manteiga", price: (13.90 + Math.random()*1.5).toFixed(2), unit: "kg" },
+                { name: "Fermento Biológico", price: (2.19 + Math.random()*0.5).toFixed(2), unit: "pacote" }
+            ];
+            ingredients = simulated.map((item, idx) => ({ id: idx+100, name: item.name, price: parseFloat(item.price), unit: item.unit }));
+            nextIngredientId = 200;
+            renderIngredientsTable();
+            updateRecipeCostsDisplay();
+            const previewDiv = document.getElementById('imagePreview');
+            const fileInput = document.getElementById('receiptImageInput');
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => { previewDiv.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`; previewDiv.classList.remove('hidden'); };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else previewDiv.classList.add('hidden');
+            alert("✅ IA concluída: preços atualizados com base no recibo.");
+        }
+
+        // Alternância de fundo
+        function setupBackgroundToggle() {
+            const btn = document.getElementById('toggleBackgroundBtn');
+            const body = document.body;
+            const span = document.getElementById('bgToggleText');
+            let removed = false;
+            btn.addEventListener('click', () => {
+                if (!removed) { body.classList.remove('bg-default'); body.classList.add('bg-removed'); span.innerHTML = '🌕 Restaurar Fundo'; removed = true; }
+                else { body.classList.remove('bg-removed'); body.classList.add('bg-default'); span.innerHTML = '🌿 Remover Fundo'; removed = false; }
+            });
+        }
+
+        function setupEventListeners() {
+            document.getElementById('simulateAiBtn')?.addEventListener('click', simulateAIExtraction);
+            document.getElementById('addIngredientRowBtn')?.addEventListener('click', () => {
+                ingredients.push({ id: nextIngredientId++, name: "Novo Ingrediente", price: 0, unit: "kg" });
+                renderIngredientsTable();
+                updateRecipeCostsDisplay();
+            });
+            document.getElementById('recipeSelect')?.addEventListener('change', (e) => {
+                selectedRecipeId = e.target.value ? parseInt(e.target.value) : null;
+                if (selectedRecipeId) renderRecipeDetail(selectedRecipeId);
+                else { document.getElementById('recipeDetailCard')?.classList.add('hidden'); updateRecipeCostsDisplay(); }
+            });
+            const marginSlider = document.getElementById('profitMarginSlider');
+            marginSlider?.addEventListener('input', (e) => {
+                document.getElementById('marginPercentValue').innerText = e.target.value + '%';
+                updateRecipeCostsDisplay();
+            });
+            const modal = document.getElementById('recipeModal');
+            document.getElementById('newRecipeBtn')?.addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('cancelModalBtn')?.addEventListener('click', () => modal.classList.add('hidden'));
+            document.getElementById('confirmNewRecipeBtn')?.addEventListener('click', () => {
+                const name = document.getElementById('newRecipeNameInput').value.trim();
+                if (name) {
+                    recipes.push({ id: nextRecipeId++, name: name, ingredients: [] });
+                    renderRecipeSelect();
+                    selectedRecipeId = recipes[recipes.length-1].id;
+                    renderRecipeDetail(selectedRecipeId);
+                    document.getElementById('recipeSelect').value = selectedRecipeId;
+                    modal.classList.add('hidden');
+                    document.getElementById('newRecipeNameInput').value = '';
+                } else alert("Digite um nome");
+            });
+            document.getElementById('deleteRecipeBtn')?.addEventListener('click', () => {
+                if (selectedRecipeId && confirm("Remover receita?")) {
+                    recipes = recipes.filter(r => r.id !== selectedRecipeId);
+                    selectedRecipeId = null;
+                    renderRecipeSelect();
+                    document.getElementById('recipeDetailCard')?.classList.add('hidden');
+                    updateRecipeCostsDisplay();
+                }
+            });
+            const ingModal = document.getElementById('recipeIngredientModal');
+            document.getElementById('addRecipeIngredientBtn')?.addEventListener('click', () => {
+                if (!selectedRecipeId) { alert("Selecione uma receita primeiro"); return; }
+                refreshIngredientSelectInModal();
+                ingModal.classList.remove('hidden');
+            });
+            document.getElementById('cancelIngredientModal')?.addEventListener('click', () => ingModal.classList.add('hidden'));
+            document.getElementById('saveIngredientModalBtn')?.addEventListener('click', () => {
+                const ingName = document.getElementById('modalIngredientSelect').value;
+                const qty = parseFloat(document.getElementById('modalQuantity').value);
+                const unit = document.getElementById('modalUnit').value.trim();
+                if (!ingName || isNaN(qty) || !unit) { alert("Preencha todos os campos"); return; }
+                const recipe = recipes.find(r => r.id === selectedRecipeId);
+                if (recipe) {
+                    recipe.ingredients.push({ name: ingName, quantity: qty, unit: unit });
+                    renderRecipeDetail(selectedRecipeId);
+                    ingModal.classList.add('hidden');
+                    document.getElementById('modalQuantity').value = 1;
+                    document.getElementById('modalUnit').value = '';
+                }
+            });
+        }
+
+        function init() {
+            initData();
+            renderIngredientsTable();
+            renderRecipeSelect();
+            setupEventListeners();
+            setupBackgroundToggle();
+            updateRecipeCostsDisplay();
+        }
+        init();
+    </script>
+</body>
+</html>
